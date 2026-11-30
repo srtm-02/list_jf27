@@ -3,74 +3,116 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ジャンフェス 買い物リスト（非公式メモ）</title>
+  <title>JF2027 買い物リスト（非公式ショップ風メモ）</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>ジャンフェス 買い物リスト</h1>
-    <p class="subtitle">個人用お買い物チェック＆合計金額計算ツール</p>
+  <!-- トップナビゲーション -->
+  <header class="shop-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-badge">UNOFFICIAL</span>
+        <h1>JF2027 GOODS LIST</h1>
+      </div>
+      <nav class="view-tabs" aria-label="表示切り替え">
+        <button type="button" class="tab-btn active" data-view="shop">ショップ一覧</button>
+        <button type="button" class="tab-btn" data-view="cart">
+          🛒 リスト <span id="tab-badge" class="tab-badge">0</span>
+        </button>
+      </nav>
+    </div>
   </header>
 
-  <main>
-    <!-- 集計エリア -->
-    <section class="summary-bar">
-      <div>購入予定: <strong id="total-count">0</strong> 点</div>
-      <div>合計金額: <strong id="total-price">0</strong> 円</div>
-    </section>
+  <!-- ショップ一覧ビュー -->
+  <main id="shop-view" class="container">
+    <!-- 検索＆フィルター -->
+    <section class="search-section">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="catalog-search" placeholder="商品名・作品名・JF限定などで検索">
+      </div>
 
-    <!-- カタログから選んで追加エリア -->
-    <section class="panel">
-      <details open>
-        <summary class="panel-title">📋 公式グッズ一覧から選んで追加</summary>
-        <div class="catalog-controls">
-          <select id="catalog-series-filter">
-            <option value="all">すべての作品</option>
-          </select>
-          <input type="search" id="catalog-search" placeholder="商品名で検索...">
+      <div class="filter-row">
+        <select id="catalog-series-filter" aria-label="作品で絞り込み">
+          <option value="all">すべての作品（全114件）</option>
+        </select>
+        <div class="quick-chips">
+          <button type="button" class="chip-btn active" data-tag="all">すべて</button>
+          <button type="button" class="chip-btn" data-tag="JF限定">JF限定</button>
+          <button type="button" class="chip-btn" data-tag="JF先行">JF先行</button>
+          <button type="button" class="chip-btn" data-tag="ランダム">ランダム</button>
         </div>
-        <div id="catalog-list" class="catalog-list"></div>
-      </details>
-    </section>
-
-    <!-- 自分の買い物リスト -->
-    <section class="panel">
-      <div class="list-header">
-        <h2>🛒 マイ買い物リスト</h2>
-        <label class="checkbox-label">
-          <input type="checkbox" id="hide-purchased"> 購入済みを隠す
-        </label>
       </div>
 
-      <div id="item-list" class="item-list"></div>
-
-      <!-- 手動追加フォーム -->
-      <details class="add-form-box">
-        <summary>＋ 一覧にないグッズを手動で追加</summary>
-        <form id="add-item-form">
-          <input type="text" id="new-series" placeholder="作品名（例: ONE PIECE）" required>
-          <input type="text" id="new-name" placeholder="商品名（例: アクリルスタンド）" required>
-          <input type="number" id="new-price" placeholder="単価（税込円）" min="0" required>
-          <input type="number" id="new-qty" placeholder="数量" value="1" min="1" required>
-          <input type="url" id="new-url" placeholder="公式ページURL（任意）">
-          <button type="submit">リストに追加</button>
-        </form>
-      </details>
-
-      <div class="reset-area">
-        <button id="reset-btn" class="danger-btn">マイリストを空にする</button>
+      <div class="result-meta">
+        <span id="result-count">114件の商品</span>
+        <button type="button" id="open-custom-modal" class="text-link-btn">＋ 一覧にない商品を追加</button>
       </div>
     </section>
+
+    <!-- 2列商品グリッド -->
+    <section id="catalog-grid" class="product-grid"></section>
   </main>
 
+  <!-- 買い物リスト（カート）ビュー -->
+  <main id="cart-view" class="container hidden">
+    <section class="cart-header-card">
+      <div>
+        <h2>🛒 マイ買い物リスト</h2>
+        <p class="cart-sub">会場での購入チェック＆予算計算</p>
+      </div>
+      <label class="toggle-label">
+        <input type="checkbox" id="hide-purchased">
+        <span>購入済みを隠す</span>
+      </label>
+    </section>
+
+    <section id="cart-list" class="cart-list"></section>
+
+    <div class="cart-actions">
+      <button type="button" id="back-to-shop-btn" class="secondary-btn">← ショップ一覧に戻る</button>
+      <button type="button" id="reset-btn" class="danger-btn">リストを空にする</button>
+    </div>
+  </main>
+
+  <!-- 手動追加モーダル -->
+  <div id="custom-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>一覧にない商品を追加</h3>
+        <button type="button" id="close-custom-modal" class="icon-close-btn">✕</button>
+      </div>
+      <form id="add-item-form">
+        <label>作品名
+          <input type="text" id="new-series" placeholder="例: ONE PIECE" required>
+        </label>
+        <label>商品名
+          <input type="text" id="new-name" placeholder="例: アクリルスタンド" required>
+        </label>
+        <div class="form-2col">
+          <label>単価（税込円）
+            <input type="number" id="new-price" placeholder="1650" min="0" required>
+          </label>
+          <label>数量
+            <input type="number" id="new-qty" value="1" min="1" required>
+          </label>
+        </div>
+        <label>公式ページURL（任意）
+          <input type="url" id="new-url" placeholder="https://www.jumpfesta.com/market/shop/">
+        </label>
+        <button type="submit" class="primary-submit-btn">リストに追加する</button>
+      </form>
+    </div>
+  </div>
+
   <!-- 参照元・著作権表記 -->
-  <footer>
-    <h2>参照元・注意事項</h2>
+  <footer class="shop-footer">
+    <h3>参照元・注意事項</h3>
     <ul>
       <li>
         <strong>情報参照元：</strong>
         <a href="https://www.jumpfesta.com/market/shop/" target="_blank" rel="noopener noreferrer">
-          ジャンプフェスタ公式サイト（オリジナルグッズ販売・ショップ情報）
+          ジャンプフェスタ公式サイト（JF公式ショップ）
         </a>
       </li>
       <li>
@@ -79,10 +121,21 @@
       </li>
       <li>
         <strong>免責事項：</strong>
-        本ページは個人利用を目的とした非公式の買い物メモツールです。最新の価格・在庫・購入制限数は必ず公式サイトをご確認ください。
+        本サイトは個人利用を目的とした非公式の買い物メモツールです。最新の価格・在庫・購入制限数は必ず公式サイトをご確認ください。
       </li>
     </ul>
   </footer>
+
+  <!-- 下部固定カートバー -->
+  <div class="floating-cart-bar">
+    <div class="floating-summary">
+      <span class="floating-label">購入予定 <strong id="total-count">0</strong> 点</span>
+      <span class="floating-price">¥<strong id="total-price">0</strong> <small>(税込)</small></span>
+    </div>
+    <button type="button" id="floating-action-btn" class="floating-cta">
+      リストを見る →
+    </button>
+  </div>
 
   <script src="script.js"></script>
 </body>
