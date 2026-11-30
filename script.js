@@ -175,3 +175,4 @@ document.getElementById("reset-btn").addEventListener("click", () => {
 });
 
 render();
+
