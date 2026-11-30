@@ -19,20 +19,34 @@
       <div>合計金額: <strong id="total-price">0</strong> 円</div>
     </section>
 
-    <!-- フィルター＆追加フォーム -->
-    <section class="controls">
-      <div class="filter-group">
-        <label for="series-filter">作品で絞り込み:</label>
-        <select id="series-filter">
-          <option value="all">すべての作品</option>
-        </select>
+    <!-- カタログから選んで追加エリア -->
+    <section class="panel">
+      <details open>
+        <summary class="panel-title">📋 公式グッズ一覧から選んで追加</summary>
+        <div class="catalog-controls">
+          <select id="catalog-series-filter">
+            <option value="all">すべての作品</option>
+          </select>
+          <input type="search" id="catalog-search" placeholder="商品名で検索...">
+        </div>
+        <div id="catalog-list" class="catalog-list"></div>
+      </details>
+    </section>
+
+    <!-- 自分の買い物リスト -->
+    <section class="panel">
+      <div class="list-header">
+        <h2>🛒 マイ買い物リスト</h2>
         <label class="checkbox-label">
           <input type="checkbox" id="hide-purchased"> 購入済みを隠す
         </label>
       </div>
 
+      <div id="item-list" class="item-list"></div>
+
+      <!-- 手動追加フォーム -->
       <details class="add-form-box">
-        <summary>＋ 欲しいグッズを手動で追加する</summary>
+        <summary>＋ 一覧にないグッズを手動で追加</summary>
         <form id="add-item-form">
           <input type="text" id="new-series" placeholder="作品名（例: ONE PIECE）" required>
           <input type="text" id="new-name" placeholder="商品名（例: アクリルスタンド）" required>
@@ -42,14 +56,11 @@
           <button type="submit">リストに追加</button>
         </form>
       </details>
+
+      <div class="reset-area">
+        <button id="reset-btn" class="danger-btn">マイリストを空にする</button>
+      </div>
     </section>
-
-    <!-- リスト表示エリア -->
-    <section id="item-list" class="item-list"></section>
-
-    <div class="reset-area">
-      <button id="reset-btn" class="danger-btn">初期データに戻す</button>
-    </div>
   </main>
 
   <!-- 参照元・著作権表記 -->
