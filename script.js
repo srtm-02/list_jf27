@@ -119,6 +119,8 @@ const CATALOG_ITEMS = [
 ];
 
 let myItems = loadItems();
+let currentView = "shop";
+let selectedTag = "all";
 
 function loadItems() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -127,6 +129,22 @@ function loadItems() {
 
 function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(myItems));
+}
+
+// 商品名からアイテム種別アイコン＆ラベルを自動判定
+function getItemVisual(name) {
+  if (/Tシャツ|Ｔシャツ/.test(name)) return { icon: "👕", label: "APPAREL" };
+  if (/タオル|てぬぐい/.test(name)) return { icon: "🧣", label: "TOWEL" };
+  if (/トートバッグ|マルチケース|ホルダー/.test(name)) return { icon: "👜", label: "BAG / CASE" };
+  if (/缶バッジ/.test(name)) return { icon: "🔘", label: "CAN BADGE" };
+  if (/アクリル|ジオラマ/.test(name)) return { icon: "✨", label: "ACRYLIC" };
+  if (/キーホルダー|ストラップ|つままれ|クリップ/.test(name)) return { icon: "🔑", label: "KEYHOLDER" };
+  if (/クリアファイル|らくがき帳|メモ|BOOK/.test(name)) return { icon: "📁", label: "STATIONERY" };
+  if (/ステッカー|シール|ポストカード|カード|コースター|トランプ/.test(name)) return { icon: "🃏", label: "CARD / STICKER" };
+  if (/アートボード|プレイマット/.test(name)) return { icon: "🖼️", label: "ART / MAT" };
+  if (/マスコット|LUFFY/.test(name)) return { icon: "🧸", label: "FIGURE / PLUSH" };
+  if (/クッキー/.test(name)) return { icon: "🍪", label: "FOOD / GIFT" };
+  return { icon: "🎁", label: "GOODS" };
 }
 
 function initCatalogFilter() {
@@ -140,52 +158,106 @@ function initCatalogFilter() {
   });
 }
 
+function switchView(view) {
+  currentView = view;
+  const shopView = document.getElementById("shop-view");
+  const cartView = document.getElementById("cart-view");
+  const floatingBtn = document.getElementById("floating-action-btn");
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === view);
+  });
+
+  if (view === "shop") {
+    shopView.classList.remove("hidden");
+    cartView.classList.add("hidden");
+    floatingBtn.textContent = "リストを見る →";
+  } else {
+    shopView.classList.add("hidden");
+    cartView.classList.remove("hidden");
+    floatingBtn.textContent = "← ショップに戻る";
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function renderCatalog() {
-  const catalogEl = document.getElementById("catalog-list");
+  const gridEl = document.getElementById("catalog-grid");
   const selectedSeries = document.getElementById("catalog-series-filter").value;
   const keyword = document.getElementById("catalog-search").value.trim().toLowerCase();
 
-  catalogEl.innerHTML = "";
-
   const filtered = CATALOG_ITEMS.filter(item => {
     const matchSeries = selectedSeries === "all" || item.series === selectedSeries;
+    const matchTag = selectedTag === "all" || (item.tag && item.tag.includes(selectedTag));
     const matchKeyword = !keyword ||
       item.name.toLowerCase().includes(keyword) ||
       item.series.toLowerCase().includes(keyword) ||
       (item.tag && item.tag.toLowerCase().includes(keyword));
-    return matchSeries && matchKeyword;
+    return matchSeries && matchTag && matchKeyword;
   });
 
+  document.getElementById("result-count").textContent = `${filtered.length}件の商品`;
+  gridEl.innerHTML = "";
+
   if (filtered.length === 0) {
-    catalogEl.innerHTML = `<div class="empty-msg">該当する商品がありません</div>`;
+    gridEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">条件に一致する商品が見つかりませんでした</div>`;
     return;
   }
 
   filtered.forEach(catItem => {
     const existing = myItems.find(i => i.catalogId === catItem.id);
+    const visual = getItemVisual(catItem.name);
+    const isLimited = catItem.tag && catItem.tag.includes("JF限定");
+    const isRandom = catItem.tag && catItem.tag.includes("ランダム");
+    const theme = isLimited ? "limited" : isRandom ? "random" : "default";
     const isMax = existing && catItem.limit && existing.qty >= catItem.limit;
-    const row = document.createElement("div");
-    row.className = "catalog-item";
-    row.innerHTML = `
-      <div class="catalog-item-info">
-        <span class="badge">${escapeHtml(catItem.series)}</span>
-        ${catItem.tag ? `<span class="badge">${escapeHtml(catItem.tag)}</span>` : ""}
-        <div class="catalog-item-name">${escapeHtml(catItem.name)}</div>
-        <div class="catalog-item-price">
-          ${catItem.price.toLocaleString()}円（税込）
-          ${catItem.limit ? ` / 上限${catItem.limit}個` : ""}
+
+    const card = document.createElement("article");
+    card.className = `product-card ${existing ? "in-cart" : ""}`;
+
+    card.innerHTML = `
+      <div class="product-thumb" data-theme="${theme}">
+        <div class="thumb-top">
+          ${catItem.tag ? `<span class="thumb-tag ${isLimited ? "limited" : ""}">${escapeHtml(catItem.tag)}</span>` : "<span></span>"}
+          ${catItem.limit ? `<span class="thumb-limit">上限${catItem.limit}</span>` : ""}
+        </div>
+        <div class="thumb-center">
+          <div class="thumb-icon">${visual.icon}</div>
+          <div class="thumb-category">${visual.label}</div>
         </div>
       </div>
-      <button type="button" class="add-to-list-btn ${existing ? "added" : ""}" ${isMax ? "disabled" : ""}>
-        ${isMax ? `上限 (${existing.qty})` : existing ? `追加済 (${existing.qty})` : "＋ 追加"}
-      </button>
+      <div class="product-body">
+        <div class="product-series">${escapeHtml(catItem.series)}</div>
+        <div class="product-title">${escapeHtml(catItem.name)}</div>
+        <div class="product-price-row">
+          <div class="product-price">¥${catItem.price.toLocaleString()} <small>税込</small></div>
+        </div>
+        <div class="card-action-slot"></div>
+      </div>
     `;
 
-    row.querySelector("button").addEventListener("click", () => {
-      addFromCatalog(catItem);
-    });
+    const actionSlot = card.querySelector(".card-action-slot");
 
-    catalogEl.appendChild(row);
+    if (!existing) {
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "card-add-btn";
+      addBtn.textContent = "＋ カートに入れる";
+      addBtn.addEventListener("click", () => addFromCatalog(catItem));
+      actionSlot.appendChild(addBtn);
+    } else {
+      const stepper = document.createElement("div");
+      stepper.className = "card-stepper";
+      stepper.innerHTML = `
+        <button type="button" class="step-minus" aria-label="減らす">−</button>
+        <span>${existing.qty}点</span>
+        <button type="button" class="step-plus" aria-label="増やす" ${isMax ? "disabled" : ""}>＋</button>
+      `;
+      stepper.querySelector(".step-minus").addEventListener("click", () => updateItemQty(existing.id, -1));
+      stepper.querySelector(".step-plus").addEventListener("click", () => updateItemQty(existing.id, 1));
+      actionSlot.appendChild(stepper);
+    }
+
+    gridEl.appendChild(card);
   });
 }
 
@@ -211,11 +283,24 @@ function addFromCatalog(catItem) {
   renderAll();
 }
 
-function renderMyList() {
-  const listEl = document.getElementById("item-list");
-  const hidePurchased = document.getElementById("hide-purchased").checked;
+function updateItemQty(itemId, delta) {
+  const target = myItems.find(i => i.id === itemId);
+  if (!target) return;
 
-  listEl.innerHTML = "";
+  const nextQty = target.qty + delta;
+  if (nextQty <= 0) {
+    myItems = myItems.filter(i => i.id !== itemId);
+  } else {
+    if (target.limit && nextQty > target.limit) return;
+    target.qty = nextQty;
+  }
+  saveItems();
+  renderAll();
+}
+
+function renderCart() {
+  const listEl = document.getElementById("cart-list");
+  const hidePurchased = document.getElementById("hide-purchased").checked;
 
   let totalCount = 0;
   let totalPrice = 0;
@@ -227,72 +312,59 @@ function renderMyList() {
 
   document.getElementById("total-count").textContent = totalCount.toLocaleString();
   document.getElementById("total-price").textContent = totalPrice.toLocaleString();
+  document.getElementById("tab-badge").textContent = totalCount.toLocaleString();
 
   const visibleItems = myItems.filter(item => !(hidePurchased && item.purchased));
+  listEl.innerHTML = "";
 
   if (visibleItems.length === 0) {
-    listEl.innerHTML = `<div class="empty-msg">上の「公式グッズ一覧」から欲しい商品を追加してください</div>`;
+    listEl.innerHTML = `<div class="empty-state">リストに商品が入っていません。<br>「ショップ一覧」から欲しいグッズを選んでください。</div>`;
     return;
   }
 
   visibleItems.forEach(item => {
-    const card = document.createElement("div");
-    card.className = `item-card ${item.purchased ? "purchased" : ""}`;
     const isMax = item.limit && item.qty >= item.limit;
+    const row = document.createElement("div");
+    row.className = `cart-item ${item.purchased ? "purchased" : ""}`;
 
-    card.innerHTML = `
-      <input type="checkbox" class="item-check" ${item.purchased ? "checked" : ""}>
-      <div class="item-info">
-        <span class="badge">${escapeHtml(item.series)}</span>
-        <div class="item-name">${escapeHtml(item.name)}</div>
-        <div class="item-meta">
-          <span>単価: ${item.price.toLocaleString()}円</span>
-          <div class="qty-control">
-            <button type="button" class="minus-btn">−</button>
-            <span>${item.qty}個${item.limit ? ` (上限${item.limit})` : ""}</span>
-            <button type="button" class="plus-btn" ${isMax ? "disabled" : ""}>＋</button>
+    row.innerHTML = `
+      <input type="checkbox" class="cart-check" ${item.purchased ? "checked" : ""}>
+      <div class="cart-item-body">
+        <div class="cart-item-series">${escapeHtml(item.series)}</div>
+        <div class="cart-item-title">${escapeHtml(item.name)}</div>
+        <div class="cart-item-bottom">
+          <div class="cart-qty-box">
+            <button type="button" class="c-minus">−</button>
+            <span>${item.qty}個${item.limit ? ` / 上限${item.limit}` : ""}</span>
+            <button type="button" class="c-plus" ${isMax ? "disabled" : ""}>＋</button>
           </div>
-          <span>小計: <strong>${(item.price * item.qty).toLocaleString()}円</strong></span>
-          ${item.url ? `<a class="official-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">公式↗</a>` : ""}
+          <div class="cart-subtotal">¥${(item.price * item.qty).toLocaleString()}</div>
         </div>
       </div>
-      <button type="button" class="delete-btn" title="削除">削除</button>
+      <button type="button" class="cart-remove-btn" title="削除">削除</button>
     `;
 
-    card.querySelector(".item-check").addEventListener("change", (e) => {
+    row.querySelector(".cart-check").addEventListener("change", (e) => {
       item.purchased = e.target.checked;
       saveItems();
       renderAll();
     });
 
-    card.querySelector(".minus-btn").addEventListener("click", () => {
-      if (item.qty > 1) {
-        item.qty--;
-        saveItems();
-        renderAll();
-      }
-    });
-
-    card.querySelector(".plus-btn").addEventListener("click", () => {
-      if (item.limit && item.qty >= item.limit) return;
-      item.qty++;
-      saveItems();
-      renderAll();
-    });
-
-    card.querySelector(".delete-btn").addEventListener("click", () => {
+    row.querySelector(".c-minus").addEventListener("click", () => updateItemQty(item.id, -1));
+    row.querySelector(".c-plus").addEventListener("click", () => updateItemQty(item.id, 1));
+    row.querySelector(".cart-remove-btn").addEventListener("click", () => {
       myItems = myItems.filter(i => i.id !== item.id);
       saveItems();
       renderAll();
     });
 
-    listEl.appendChild(card);
+    listEl.appendChild(row);
   });
 }
 
 function renderAll() {
   renderCatalog();
-  renderMyList();
+  renderCart();
 }
 
 function escapeHtml(str) {
@@ -302,6 +374,38 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
+
+// イベント設定
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchView(btn.dataset.view));
+});
+
+document.getElementById("floating-action-btn").addEventListener("click", () => {
+  switchView(currentView === "shop" ? "cart" : "shop");
+});
+
+document.getElementById("back-to-shop-btn").addEventListener("click", () => switchView("shop"));
+
+document.querySelectorAll(".chip-btn").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".chip-btn").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    selectedTag = chip.dataset.tag;
+    renderCatalog();
+  });
+});
+
+document.getElementById("catalog-series-filter").addEventListener("change", renderCatalog);
+document.getElementById("catalog-search").addEventListener("input", renderCatalog);
+document.getElementById("hide-purchased").addEventListener("change", renderCart);
+
+// 手動追加モーダル
+const modal = document.getElementById("custom-modal");
+document.getElementById("open-custom-modal").addEventListener("click", () => modal.classList.remove("hidden"));
+document.getElementById("close-custom-modal").addEventListener("click", () => modal.classList.add("hidden"));
+modal.addEventListener("click", (e) => {
+  if (e.target === modal) modal.classList.add("hidden");
+});
 
 document.getElementById("add-item-form").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -319,12 +423,9 @@ document.getElementById("add-item-form").addEventListener("submit", (e) => {
   saveItems();
   e.target.reset();
   document.getElementById("new-qty").value = 1;
+  modal.classList.add("hidden");
   renderAll();
 });
-
-document.getElementById("catalog-series-filter").addEventListener("change", renderCatalog);
-document.getElementById("catalog-search").addEventListener("input", renderCatalog);
-document.getElementById("hide-purchased").addEventListener("change", renderMyList);
 
 document.getElementById("reset-btn").addEventListener("click", () => {
   if (confirm("マイ買い物リストをすべて空にしますか？")) {
