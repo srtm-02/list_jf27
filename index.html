@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ジャンフェス 買い物リスト（非公式メモ）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>ジャンフェス 買い物リスト</h1>
+    <p class="subtitle">個人用お買い物チェック＆合計金額計算ツール</p>
+  </header>
+
+  <main>
+    <!-- 集計エリア -->
+    <section class="summary-bar">
+      <div>購入予定: <strong id="total-count">0</strong> 点</div>
+      <div>合計金額: <strong id="total-price">0</strong> 円</div>
+    </section>
+
+    <!-- フィルター＆追加フォーム -->
+    <section class="controls">
+      <div class="filter-group">
+        <label for="series-filter">作品で絞り込み:</label>
+        <select id="series-filter">
+          <option value="all">すべての作品</option>
+        </select>
+        <label class="checkbox-label">
+          <input type="checkbox" id="hide-purchased"> 購入済みを隠す
+        </label>
+      </div>
+
+      <details class="add-form-box">
+        <summary>＋ 欲しいグッズを手動で追加する</summary>
+        <form id="add-item-form">
+          <input type="text" id="new-series" placeholder="作品名（例: ONE PIECE）" required>
+          <input type="text" id="new-name" placeholder="商品名（例: アクリルスタンド）" required>
+          <input type="number" id="new-price" placeholder="単価（税込円）" min="0" required>
+          <input type="number" id="new-qty" placeholder="数量" value="1" min="1" required>
+          <input type="url" id="new-url" placeholder="公式ページURL（任意）">
+          <button type="submit">リストに追加</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- リスト表示エリア -->
+    <section id="item-list" class="item-list"></section>
+
+    <div class="reset-area">
+      <button id="reset-btn" class="danger-btn">初期データに戻す</button>
+    </div>
+  </main>
+
+  <!-- 参照元・著作権表記 -->
+  <footer>
+    <h2>参照元・注意事項</h2>
+    <ul>
+      <li>
+        <strong>情報参照元：</strong>
+        <a href="https://www.jumpfesta.com/market/shop/" target="_blank" rel="noopener noreferrer">
+          ジャンプフェスタ公式サイト（オリジナルグッズ販売・ショップ情報）
+        </a>
+      </li>
+      <li>
+        <strong>権利表記：</strong>
+        掲載しているイベント名・作品タイトル・商品名等の権利は、株式会社集英社および各作品の原作者・権利者に帰属します。
+      </li>
+      <li>
+        <strong>免責事項：</strong>
+        本ページは個人利用を目的とした非公式の買い物メモツールです。最新の価格・在庫・購入制限数は必ず公式サイトをご確認ください。
+      </li>
+    </ul>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
