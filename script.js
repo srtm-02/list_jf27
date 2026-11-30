@@ -131,7 +131,6 @@ function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(myItems));
 }
 
-// 商品名からアイテム種別アイコン＆ラベルを自動判定
 function getItemVisual(name) {
   if (/Tシャツ|Ｔシャツ/.test(name)) return { icon: "👕", label: "APPAREL" };
   if (/タオル|てぬぐい/.test(name)) return { icon: "🧣", label: "TOWEL" };
@@ -375,7 +374,6 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// イベント設定
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => switchView(btn.dataset.view));
 });
@@ -399,7 +397,6 @@ document.getElementById("catalog-series-filter").addEventListener("change", rend
 document.getElementById("catalog-search").addEventListener("input", renderCatalog);
 document.getElementById("hide-purchased").addEventListener("change", renderCart);
 
-// 手動追加モーダル
 const modal = document.getElementById("custom-modal");
 document.getElementById("open-custom-modal").addEventListener("click", () => modal.classList.remove("hidden"));
 document.getElementById("close-custom-modal").addEventListener("click", () => modal.classList.add("hidden"));
